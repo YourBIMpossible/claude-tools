@@ -67,19 +67,32 @@ def pull_request_block(code: str) -> str:
     return match.group(1) if match else ""
 
 
-def posture_problems(code: str) -> list:
-    """Why an automatic workflow breaks the cost posture: it must fire once per PR and skip drafts in every job, on
-    Linux only."""
+# The required secret scan re-runs on every push to a PR and never skips drafts (PR process plan v4 sections 7 and
+# 4.H): a skipped required check reads as passing. Every other automatic workflow keeps the once-per-PR, skip-drafts
+# posture.
+EVERY_PUSH = {"secret-scan.yml"}
+
+
+def posture_problems(code: str, every_push: bool = False) -> list:
+    """Why an automatic workflow breaks the cost posture, on Linux only. Default: fire once per PR and skip drafts in
+    every job. every_push (the required scan): fire on every PR push and run on drafts too."""
     problems = []
-    if "    types: [opened, reopened, ready_for_review]" not in pull_request_block(code):
-        problems.append("pull_request is not limited to opened, reopened, ready_for_review")
-    if "synchronize" in code:
-        problems.append("names synchronize")
+    if every_push:
+        if "    types: [opened, reopened, synchronize, ready_for_review]" not in pull_request_block(code):
+            problems.append("pull_request is not exactly opened, reopened, synchronize, ready_for_review")
+    else:
+        if "    types: [opened, reopened, ready_for_review]" not in pull_request_block(code):
+            problems.append("pull_request is not limited to opened, reopened, ready_for_review")
+        if "synchronize" in code:
+            problems.append("names synchronize")
     jobs = workflow_jobs(code)
     if not jobs:
         problems.append("no jobs read")
     for job, body in jobs.items():
-        if not re.search(r"^    if:.*github\.event\.pull_request\.draft == false", body, re.M):
+        skips_drafts = re.search(r"^    if:.*github\.event\.pull_request\.draft == false", body, re.M)
+        if every_push and skips_drafts:
+            problems.append(f"job {job} skips drafts")
+        if not every_push and not skips_drafts:
             problems.append(f"job {job} runs on drafts")
         if re.findall(r"^    runs-on:\s*(\S.*)", body, re.M) != ["ubuntu-latest"]:
             problems.append(f"job {job} is not ubuntu-latest only")
@@ -91,6 +104,11 @@ SECOND_JOB = (
     "on:\n  pull_request:\n    types: [opened, reopened, ready_for_review]\njobs:\n"
     "  first:\n    if: ${{ github.event.pull_request.draft == false }}\n    runs-on: ubuntu-latest\n"
     "  second:\n    runs-on: windows-latest\n")
+
+# The required scan, still once per PR with a draft skip: the every-push posture check must name both.
+REQUIRED_SCAN_OLD = (
+    "on:\n  pull_request:\n    types: [opened, reopened, ready_for_review]\njobs:\n"
+    "  scan:\n    if: ${{ github.event.pull_request.draft == false }}\n    runs-on: ubuntu-latest\n")
 
 
 def load():
@@ -192,6 +210,10 @@ def main() -> int:
     check("the posture check refuses a second job without the draft skip, and a Windows job",
           posture_problems(SECOND_JOB) == ["job second runs on drafts", "job second is not ubuntu-latest only"],
           str(posture_problems(SECOND_JOB)))
+    check("the every-push check refuses a required scan that skips pushes or drafts",
+          posture_problems(REQUIRED_SCAN_OLD, every_push=True) ==
+          ["pull_request is not exactly opened, reopened, synchronize, ready_for_review", "job scan skips drafts"],
+          str(posture_problems(REQUIRED_SCAN_OLD, every_push=True)))
     check("the full gate (ci.yml) is workflow_dispatch only",
           workflow_events(workflow_code(workflow)) == {"workflow_dispatch"}, str(workflow_events(workflow_code(workflow))))
     scan = (workflows / "secret-scan.yml").read_text(encoding="utf-8")
@@ -209,8 +231,12 @@ def main() -> int:
     check("the automatic workflows are exactly machine-paths.yml and secret-scan.yml",
           set(automatic) == {"machine-paths.yml", "secret-scan.yml"}, str(sorted(automatic)))
     for name, code in sorted(automatic.items()):
-        check(f"{name}: fires once per PR (no synchronize), skips drafts in every job, Linux only",
-              not posture_problems(code), str(posture_problems(code)))
+        if name in EVERY_PUSH:
+            check(f"{name}: fires on every PR push, runs on drafts too, Linux only",
+                  not posture_problems(code, every_push=True), str(posture_problems(code, every_push=True)))
+        else:
+            check(f"{name}: fires once per PR (no synchronize), skips drafts in every job, Linux only",
+                  not posture_problems(code), str(posture_problems(code)))
 
     print("verdicts")
     code, text = run_main(gate, [gate.Step("one", py("print('one ran')")), gate.Step("two", py("print('two ran')"))])

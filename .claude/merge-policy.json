@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "repo": "claude-tools",
+  "default_lane": "green",
+  "owner_merge_paths": [
+    ".claude/merge-policy.json",
+    "CLAUDE.md",
+    ".github/workflows/**",
+    ".github/scripts/**",
+    ".githooks/**",
+    "bin/**",
+    "tools/gate.py",
+    "tools/pre_publish_check.py",
+    "tools/public-boundary-exceptions.json",
+    "tools/private-identifiers.sha256",
+    ".gitleaks.toml",
+    ".machine-paths-allow.json",
+    "scheduling/run-hidden.js",
+    "graphify/Refresh-Graphs.ps1",
+    "graphify/Check-GraphifyHealth.ps1",
+    "skillspector/Run-SkillSpector-Watch.ps1"
+  ],
+  "owner_merge_prs": [],
+  "owner_merge_content_patterns": [],
+  "elevated_paths": [
+    "skills/**",
+    "graphify/**",
+    "skillspector/**",
+    "scheduling/**",
+    "ctxcheck/**",
+    "ctxdex/**",
+    "local-audit/**",
+    "tools/release-check.ps1"
+  ],
+  "shared_test_inputs": [
+    "conftest.py",
+    "**/conftest.py",
+    "skillspector/baselines/**",
+    "ctxcheck/configs/**"
+  ],
+  "generated": [],
+  "local_check": {
+    "green": "python tools/gate.py --verbose",
+    "elevated": "python tools/gate.py --verbose"
+  },
+  "batch_audit_every": 3,
+  "concurrency": {
+    "default": 1,
+    "per_machine": {}
+  },
+  "scan_check_name": "secret scan + public boundary"
+}
