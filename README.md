@@ -84,7 +84,7 @@ specific fixtures (which can encode a private codebase's structure) stay local.
 
 ## Project docs
 
-- [CONTRIBUTING.md](CONTRIBUTING.md) — how to contribute; the pre-push boundary gate.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — how to contribute; the pre-push boundary gate; how PRs merge.
 - [SECURITY.md](SECURITY.md) — reporting vulnerabilities or exposed private content.
 - [docs/public-boundary.md](docs/public-boundary.md) — what may/may not enter this repo.
 - [docs/publication-readiness.md](docs/publication-readiness.md) — hardening record.

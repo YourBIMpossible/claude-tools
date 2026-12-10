@@ -62,12 +62,20 @@ list). A suite is a plain script that exits non-zero on a failure; run one alone
 `python <suite>`. The graphify suites need pwsh (PowerShell 7); the scheduling suite
 runs only on Windows. The gate prints a line for each suite it cannot run
 here. CI's `ci.yml` runs the same gate on manual dispatch only
-(`gh workflow run ci.yml --ref <branch>`). The automatic PR check, `secret-scan.yml`
-(when a PR opens or leaves draft, never on later pushes), runs the boundary check and
-gitleaks; `machine-paths.yml` fires the same way. After a later push, the new head has no
-check until one is run on it, and a merge from a Claude session needs one: dispatch
-`ci.yml` on the final head (flipping the PR draft->ready re-runs only the two scans,
-not the tests).
+(`gh workflow run ci.yml --ref <branch>`); a dispatch run is a diagnostic, never merge
+evidence. The automatic PR check, `secret-scan.yml`, runs the boundary check and gitleaks
+when a PR opens and again on every push to it, so the check at the PR head is always
+current. `machine-paths.yml` runs when a PR opens; the pre-push gate runs the same guard
+on each push.
+
+## Merging
+
+PRs are opened ready, never as drafts, and merge with a merge commit pinned to the head
+(`gh pr merge <n> --merge --match-head-commit <sha>`), never squash or rebase.
+[.claude/merge-policy.json](.claude/merge-policy.json) sets each PR's lane from the paths
+it changes: `green` and `elevated` PRs can be merged by a maintainer session once the
+local gate and the scan pass at the head; a PR touching an `owner_merge_paths` entry is
+merged by the repository owner.
 
 ## Licensing of contributions
 
