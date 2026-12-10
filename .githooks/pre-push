@@ -4,8 +4,8 @@
 #
 # The gate is what CI's manual audit runs (ci.yml, dispatch only, on Linux and Windows PowerShell 5.1): the
 # public-boundary check, the machine-paths guard, every test suite and the gitleaks secret scan. The automatic PR
-# checks (secret-scan.yml, machine-paths.yml) fire only when a PR opens or leaves draft, so a failing test, a literal
-# machine path, a private marker or a secret is caught here, on each push.
+# checks are secret-scan.yml (every push to a PR) and machine-paths.yml (when a PR opens), and neither runs the tests,
+# so a failing test or a literal machine path is caught here, on each push.
 # The profile's bootstrap turns it on (tools/git_gate.py: gitleaks, then core.hooksPath = .githooks in this clone);
 # by hand, once per clone:
 #     git config core.hooksPath .githooks
