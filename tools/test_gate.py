@@ -137,10 +137,6 @@ def which_only(*names: str):
     return lambda name: f"/stub/{name}" if name in names else None
 
 
-def installed(module: str) -> bool:
-    return True
-
-
 def main() -> int:
     gate = load()
 
@@ -162,8 +158,7 @@ def main() -> int:
     not_named = [s for s in listed if not any(s in ln for ln in release)]
     check("release-check.ps1 runs every gate suite (it runs tools/gate.py, or names each one)",
           runs_gate or not not_named, f"release-check.ps1 runs neither tools/gate.py nor: {not_named}")
-    win, win_skipped = gate.default_steps(REPO, "python", windows=True, which=which_only("pwsh", "powershell.exe"),
-                                           has_module=installed)
+    win, win_skipped = gate.default_steps(REPO, "python", windows=True, which=which_only("pwsh", "powershell.exe"))
     labels = [s.label for s in win]
     check("Windows with both shells and every package runs every suite, nothing left out", not win_skipped, str(win_skipped))
     for name in ("public-boundary check", "machine-paths guard self-test", "machine-paths guard scan",
@@ -184,14 +179,14 @@ def main() -> int:
             if part.endswith(".py"):
                 check(f"{step.label}: {part} exists", (REPO / part).is_file())
 
-    lin, lin_skipped = gate.default_steps(REPO, "python", windows=False, which=which_only("pwsh"), has_module=installed)
+    lin, lin_skipped = gate.default_steps(REPO, "python", windows=False, which=which_only("pwsh"))
     lin_labels = [s.label for s in lin]
     check("Linux leaves out only the Windows-only suite, and says so",
           lin_skipped == ["not run here (Windows only): scheduling/test_run_hidden.py"], str(lin_skipped))
     check("Linux runs the PowerShell suites once, under pwsh",
           [s.label for s in lin if "graphify/test_refresh_graphs" in s.label] ==
           ["graphify/test_refresh_graphs.py (pwsh 7)"], str(lin_labels))
-    _, bare_skipped = gate.default_steps(REPO, "python", windows=False, which=which_only(), has_module=installed)
+    _, bare_skipped = gate.default_steps(REPO, "python", windows=False, which=which_only())
     check("no pwsh: the PowerShell suites are left out with a line naming why",
           sum("no pwsh" in ln for ln in bare_skipped) == sum(n == "powershell" for _, n in gate.TEST_SUITES),
           str(bare_skipped))

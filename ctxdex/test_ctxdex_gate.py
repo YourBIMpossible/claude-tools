@@ -179,6 +179,7 @@ def main():
 
         # 8) a true miss on a healthy index still prints "no results" and exits 0
         p = run(["index", str(d2), "--source", "t"])
+        check("8 index ok", p.returncode == 0, p.stderr)
         p = run(["search", "zzzyyyxxx"])
         check("8 true miss: exit 0", p.returncode == 0, f"rc={p.returncode} {p.stderr}")
         check("8 true miss: 'no results'", "no results" in p.stdout, p.stdout)
@@ -187,6 +188,7 @@ def main():
         # 9) a partial fault (trigram broken, porter healthy) still prints the porter results
         #    but exits non-zero (SA23-CT-1): degraded search is never reported as success
         p = run(["index", str(d2), "--source", "t"])
+        check("9 index ok", p.returncode == 0, p.stderr)
         conn = sqlite3.connect(DB)
         conn.executescript("DROP TABLE docs_trigram; CREATE TABLE docs_trigram(content);")
         conn.close()

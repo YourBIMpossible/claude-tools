@@ -13,7 +13,7 @@ TEST_SUITES is the one list of what CI checks: a suite added to TEST_SUITES is c
 with no second list to update. The automatic PR check (secret-scan.yml) runs only the gate's boundary check and secret
 scan. Every tracked test_*.py must be in TEST_SUITES (tools/test_gate.py fails otherwise), so no suite goes unrun.
 A suite this machine cannot run is left out with a line saying why, never silently: the Windows-only suites off
-Windows, the PowerShell suites where that shell is missing, a suite whose package is not installed (CI installs it). On Windows the PowerShell suites run twice, under pwsh 7
+Windows, the PowerShell suites where that shell is missing. On Windows the PowerShell suites run twice, under pwsh 7
 and under Windows PowerShell 5.1 (the shell the scheduled tasks use), as CI's two jobs do between them.
 
 The steps run in parallel, each with its own temporary directory, and their output is buffered: a passing step prints
@@ -38,7 +38,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import os
 import shutil
 import subprocess
@@ -94,13 +93,8 @@ def powershell_hosts(windows: bool, which: Callable[[str], str | None] = shutil.
     return [(name, shell) for name, shell in wanted if which(shell)]
 
 
-def importable(module: str) -> bool:
-    return importlib.util.find_spec(module) is not None
-
-
 def default_steps(root: Path, python: str = sys.executable, windows: bool = os.name == "nt",
-                  which: Callable[[str], str | None] = shutil.which,
-                  has_module: Callable[[str], bool] = importable) -> tuple[list[Step], list[str]]:
+                  which: Callable[[str], str | None] = shutil.which) -> tuple[list[Step], list[str]]:
     """(the steps to run, a line for each suite left out on this machine and why)."""
     steps = [
         Step("public-boundary check", [python, "tools/pre_publish_check.py"]),
