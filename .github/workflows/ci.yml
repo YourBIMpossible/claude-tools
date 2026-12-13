@@ -62,7 +62,6 @@ jobs:
           ./gitleaks version
           echo "GITLEAKS_BIN=$dir/gitleaks" >> "$GITHUB_ENV"
 
-
       - name: Gate
         # pwsh is preinstalled on ubuntu-latest, so the PowerShell suites run here under pwsh 7.
         run: python tools/gate.py --verbose
