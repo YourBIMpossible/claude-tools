@@ -80,6 +80,9 @@ def posture_problems(code: str, every_push: bool = False) -> list:
     if every_push:
         if "    types: [opened, reopened, synchronize, ready_for_review]" not in pull_request_block(code):
             problems.append("pull_request is not exactly opened, reopened, synchronize, ready_for_review")
+        for key in re.findall(r"^    ([\w-]+):", pull_request_block(code), re.M):
+            if key != "types":  # paths, branches and their -ignore forms all leave some PRs unscanned
+                problems.append(f"pull_request is filtered by {key}")
     else:
         if "    types: [opened, reopened, ready_for_review]" not in pull_request_block(code):
             problems.append("pull_request is not limited to opened, reopened, ready_for_review")
@@ -90,8 +93,8 @@ def posture_problems(code: str, every_push: bool = False) -> list:
         problems.append("no jobs read")
     for job, body in jobs.items():
         skips_drafts = re.search(r"^    if:.*github\.event\.pull_request\.draft == false", body, re.M)
-        if every_push and skips_drafts:
-            problems.append(f"job {job} skips drafts")
+        if every_push and re.search(r"^    if:", body, re.M):  # any condition, on one line or several, can skip it
+            problems.append(f"job {job} can be skipped (it has an if:)")
         if not every_push and not skips_drafts:
             problems.append(f"job {job} runs on drafts")
         if re.findall(r"^    runs-on:\s*(\S.*)", body, re.M) != ["ubuntu-latest"]:
@@ -104,6 +107,11 @@ SECOND_JOB = (
     "on:\n  pull_request:\n    types: [opened, reopened, ready_for_review]\njobs:\n"
     "  first:\n    if: ${{ github.event.pull_request.draft == false }}\n    runs-on: ubuntu-latest\n"
     "  second:\n    runs-on: windows-latest\n")
+
+# The required scan with a path filter and a condition that is neither on one line nor about drafts.
+REQUIRED_SCAN_FILTERED = (
+    "on:\n  pull_request:\n    types: [opened, reopened, synchronize, ready_for_review]\n    paths:\n      - '**.py'\n"
+    "jobs:\n  scan:\n    if: >-\n      github.actor != 'someone'\n    runs-on: ubuntu-latest\n")
 
 # The required scan, still once per PR with a draft skip: the every-push posture check must name both.
 REQUIRED_SCAN_OLD = (
@@ -160,7 +168,7 @@ def main() -> int:
           runs_gate or not not_named, f"release-check.ps1 runs neither tools/gate.py nor: {not_named}")
     win, win_skipped = gate.default_steps(REPO, "python", windows=True, which=which_only("pwsh", "powershell.exe"))
     labels = [s.label for s in win]
-    check("Windows with both shells and every package runs every suite, nothing left out", not win_skipped, str(win_skipped))
+    check("Windows with both shells runs every suite, nothing left out", not win_skipped, str(win_skipped))
     for name in ("public-boundary check", "machine-paths guard self-test", "machine-paths guard scan",
                  "slop_prepass self-test", "gitleaks secret scan"):
         check(f"step present: {name}", name in labels, str(labels))
@@ -207,8 +215,13 @@ def main() -> int:
           str(posture_problems(SECOND_JOB)))
     check("the every-push check refuses a required scan that skips pushes or drafts",
           posture_problems(REQUIRED_SCAN_OLD, every_push=True) ==
-          ["pull_request is not exactly opened, reopened, synchronize, ready_for_review", "job scan skips drafts"],
+          ["pull_request is not exactly opened, reopened, synchronize, ready_for_review",
+           "job scan can be skipped (it has an if:)"],
           str(posture_problems(REQUIRED_SCAN_OLD, every_push=True)))
+    check("the every-push check refuses a required scan with a path filter or any job condition",
+          posture_problems(REQUIRED_SCAN_FILTERED, every_push=True) ==
+          ["pull_request is filtered by paths", "job scan can be skipped (it has an if:)"],
+          str(posture_problems(REQUIRED_SCAN_FILTERED, every_push=True)))
     check("the full gate (ci.yml) is workflow_dispatch only",
           workflow_events(workflow_code(workflow)) == {"workflow_dispatch"}, str(workflow_events(workflow_code(workflow))))
     scan = (workflows / "secret-scan.yml").read_text(encoding="utf-8")

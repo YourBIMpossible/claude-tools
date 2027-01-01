@@ -3,8 +3,8 @@ name: CI
 # Cost posture (2026-11-02): this lane no longer fires on pull requests or pushes. The
 # pre-push hook runs the same gate on every push; the automatic remote checks are
 # .github/workflows/secret-scan.yml (gitleaks + the public-boundary check, on every push to
-# a PR) and machine-paths.yml (when a PR opens or is reopened). This workflow stays as a
-# deliberate audit: `gh workflow run ci.yml --ref <branch>` when a clean-runner
+# a PR) and machine-paths.yml (when a PR opens, is reopened or is marked ready). This
+# workflow stays as a deliberate audit: `gh workflow run ci.yml --ref <branch>` when a clean-runner
 # confirmation is wanted. A run of it is a diagnostic, never merge evidence
 # (docs/system/PR-MERGE-RULE.md in the profile, section B); PRs open ready, never draft.
 # No secrets are used; permissions are read-only.
