@@ -163,6 +163,7 @@ def main():
         # 7) an index fault is not a miss (SA11-CT-6): with both FTS tables broken, search
         #    exits non-zero with the error instead of printing "no results"
         p = run(["index", str(d2 if d2.exists() else d3), "--source", "t"])
+        check("7 index ok", p.returncode == 0, p.stderr)
         conn = sqlite3.connect(DB)
         conn.executescript(
             "DROP TABLE docs_fts; DROP TABLE docs_trigram;"

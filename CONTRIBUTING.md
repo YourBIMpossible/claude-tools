@@ -65,8 +65,8 @@ here. CI's `ci.yml` runs the same gate on manual dispatch only
 (`gh workflow run ci.yml --ref <branch>`); a dispatch run is a diagnostic, never merge
 evidence. The automatic PR check, `secret-scan.yml`, runs the boundary check and gitleaks
 when a PR opens and again on every push to it, so the check at the PR head is always
-current. `machine-paths.yml` runs when a PR opens; the pre-push gate runs the same guard
-on each push.
+current. `machine-paths.yml` runs when a PR opens, is reopened or is marked ready; the
+pre-push gate runs the same guard on each push.
 
 ## Merging
 
